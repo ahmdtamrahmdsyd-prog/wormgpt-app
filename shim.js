@@ -181,7 +181,8 @@
       'user-select:text!important;-webkit-touch-callout:default!important;}',
       'pre.code,pre.code *,.code-wrap,.code-wrap *,.code,.code *{-webkit-user-select:text!important;',
       'user-select:text!important;-webkit-touch-callout:default!important;}',
-      'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}'
+      'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}',
+      'html,body{touch-action:pan-x pan-y!important;}'
     ].join('');
 
     function installLook() {
