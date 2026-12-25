@@ -172,6 +172,55 @@
       window.__wormApplyReply = applyReply;
     } catch (e) {}
 
+
+    // إخفاء إن ده موقع: ممنوع تحديد النص، ممنوع الهايلايت الأزرق، ممنوع قايمة الضغط المطول، وممنوع الزووم
+    var LOOK_CSS = [
+      'html,body,body *{-webkit-user-select:none!important;user-select:none!important;',
+      '-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important;}',
+      'input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;',
+      'user-select:text!important;-webkit-touch-callout:default!important;}',
+      'pre.code,pre.code *,.code-wrap,.code-wrap *,.code,.code *{-webkit-user-select:text!important;',
+      'user-select:text!important;-webkit-touch-callout:default!important;}',
+      'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}'
+    ].join('');
+
+    function installLook() {
+      try {
+        var head = document.head || document.documentElement;
+        if (!head) return false;
+        if (!document.getElementById('__wormlook')) {
+          var st = document.createElement('style');
+          st.id = '__wormlook';
+          st.type = 'text/css';
+          st.appendChild(document.createTextNode(LOOK_CSS));
+          head.appendChild(st);
+        }
+        var m = document.querySelector('meta[name=viewport]');
+        if (!m) {
+          m = document.createElement('meta');
+          m.setAttribute('name', 'viewport');
+          head.appendChild(m);
+        }
+        m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    try {
+      document.addEventListener('contextmenu', function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        e.preventDefault();
+      }, true);
+    } catch (e) {}
+
+    if (!installLook()) {
+      try { document.addEventListener('DOMContentLoaded', installLook, { once: true }); } catch (e) {}
+    }
+    [80, 300, 900, 2000].forEach(function (ms) { setTimeout(installLook, ms); });
+
     // الرد لازم يتكتب في المحادثة قبل ما سكربت الموقع يقرا المحادثات
     try {
       var bootChat = pendingNow();
