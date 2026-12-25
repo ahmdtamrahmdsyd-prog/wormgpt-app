@@ -222,6 +222,104 @@
     }
     [80, 300, 900, 2000].forEach(function (ms) { setTimeout(installLook, ms); });
 
+
+    // تسجيل توكن الإشعارات في حساب المستخدم: users/{uid}/fcmToken
+    var FS_BASE = 'https://firestore.googleapis.com/v1/projects/mido-ai-14d08/databases/(default)/documents/users/';
+
+    function whoNow() {
+      try {
+        var w = window.__midoWho;
+        if (w && w.uid) return String(w.uid);
+      } catch (e) {}
+      return '';
+    }
+
+    function saveToken() {
+      try {
+        var tk = tokenNow();
+        var uid = whoNow();
+        if (!tk || !uid) return;
+        if (window.__wormTokKey === uid + '|' + tk) return;
+        if (typeof window.__midoGetToken !== 'function') return;
+        window.__midoGetToken().then(function (idt) {
+          if (!idt) return;
+          try { window.__wormIdt = idt; window.__wormIdtAt = Date.now(); } catch (e) {}
+          var url = FS_BASE + encodeURIComponent(uid) + '?updateMask.fieldPaths=fcmToken';
+          var call = of || window.fetch;
+          return call(url, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt },
+            body: JSON.stringify({ fields: { fcmToken: { stringValue: tk } } })
+          }).then(function (r) {
+            if (r && r.ok) {
+              window.__wormTokKey = uid + '|' + tk;
+              try { localStorage.setItem('__worm_uid', uid); } catch (e) {}
+            }
+          });
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function clearTokenIfGone() {
+      try {
+        var uid = whoNow();
+        if (uid) { try { localStorage.setItem('__worm_uid', uid); } catch (e) {} return; }
+        var last = '';
+        try { last = localStorage.getItem('__worm_uid') || ''; } catch (e) {}
+        var idt = window.__wormIdt || '';
+        var at = window.__wormIdtAt || 0;
+        if (!last || !idt || (Date.now() - at) > 1800000) return;
+        if (window.__wormCleared === last) return;
+        window.__wormCleared = last;
+        var url = FS_BASE + encodeURIComponent(last) + '?updateMask.fieldPaths=fcmToken';
+        var call = of || window.fetch;
+        call(url, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt },
+          body: JSON.stringify({ fields: { fcmToken: { stringValue: '' } } })
+        }).then(function () {
+          try { localStorage.removeItem('__worm_uid'); } catch (e) {}
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function tokenTick() {
+      try { saveToken(); clearTokenIfGone(); } catch (e) {}
+    }
+    setTimeout(tokenTick, 1200);
+    setInterval(tokenTick, 15000);
+    try {
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) tokenTick(); });
+    } catch (e) {}
+
+    // التذكير: نفتح قايمة «تذكيراتي» بتاعة الموقع نفسها (بنكتبها في صندوق الرسالة ونبعت)
+    function openReminders() {
+      var tries = 0;
+      var stop = false;
+      var tick = function () {
+        if (stop) return;
+        tries += 1;
+        try {
+          var inp = document.getElementById('input');
+          var form = inp ? (inp.closest ? inp.closest('form') : null) : null;
+          if (inp && form) {
+            inp.value = 'تذكيراتي';
+            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            if (document.querySelector('.agent-panel')) {
+              stop = true;
+              clearPending();
+              return;
+            }
+          }
+        } catch (e) {}
+        if (tries > 40) { stop = true; clearPending(); return; }
+        setTimeout(tick, 400);
+      };
+      setTimeout(tick, 400);
+    }
+
+    try { window.__wormOpenReminders = openReminders; } catch (e) {}
+
     // الرد لازم يتكتب في المحادثة قبل ما سكربت الموقع يقرا المحادثات
     try {
       var bootChat = pendingNow();
@@ -337,6 +435,12 @@
 
     function ready() {
       try { if (window.WormNative && window.WormNative.ready) window.WormNative.ready(); } catch (e) {}
+      var pt = '';
+      try { if (window.WormNative && window.WormNative.pendingType) pt = String(window.WormNative.pendingType() || ''); } catch (e) {}
+      if (pt === 'reminder') {
+        openReminders();
+        return;
+      }
       var pc = pendingNow();
       if (pc) openChat(pc);
     }
