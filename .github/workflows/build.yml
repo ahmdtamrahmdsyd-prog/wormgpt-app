@@ -13,13 +13,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Unpack sources
+      - name: Unpack newest sources zip
         run: |
-          for z in $(ls *.zip 2>/dev/null | sort); do
-            echo "unpacking $z"
-            unzip -o "$z" -d .
+          best=""
+          bestt=0
+          for z in *.zip; do
+            [ -e "$z" ] || continue
+            t=$(git log -1 --format=%ct -- "$z")
+            echo "$z -> $t"
+            if [ "$t" -ge "$bestt" ]; then bestt=$t; best=$z; fi
           done
+          echo "using $best"
+          unzip -o "$best" -d .
 
       - uses: actions/setup-java@v4
         with:
